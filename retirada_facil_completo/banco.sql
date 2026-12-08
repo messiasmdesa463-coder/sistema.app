@@ -1,0 +1,81 @@
+CREATE DATABASE IF NOT EXISTS retirada_facil_shoes_elton
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+
+USE retirada_facil_shoes_elton;
+
+CREATE TABLE IF NOT EXISTS USUARIOS (
+    id_usuario INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    email VARCHAR(120) NOT NULL UNIQUE,
+    senha_hash VARCHAR(255) NOT NULL,
+    perfil ENUM('ADMIN', 'VENDEDOR') NOT NULL DEFAULT 'VENDEDOR',
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS CLIENTES (
+    id_cliente INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(120) NOT NULL,
+    cpf VARCHAR(14) UNIQUE,
+    telefone VARCHAR(20) NOT NULL,
+    endereco VARCHAR(255),
+    limite_fiado DECIMAL(10, 2) NOT NULL DEFAULT 300.00,
+    saldo_devedor DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS PRODUTOS (
+    id_produto INT AUTO_INCREMENT PRIMARY KEY,
+    codigo_barras VARCHAR(50) NOT NULL UNIQUE,
+    nome VARCHAR(150) NOT NULL,
+    marca VARCHAR(80),
+    categoria VARCHAR(60),
+    numeracao VARCHAR(15) NOT NULL,
+    cor VARCHAR(40),
+    preco_custo DECIMAL(10, 2) NOT NULL,
+    preco_venda DECIMAL(10, 2) NOT NULL,
+    estoque_atual INT NOT NULL DEFAULT 0,
+    foto_url VARCHAR(255),
+    disponivel_online BOOLEAN NOT NULL DEFAULT TRUE,
+    criado_em DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS VENDAS (
+    id_venda INT AUTO_INCREMENT PRIMARY KEY,
+    id_cliente INT NULL,
+    id_usuario INT NULL,
+    origem ENUM('BALCAO', 'SITE_RETIRADA') NOT NULL DEFAULT 'BALCAO',
+    forma_pagamento ENUM('PIX', 'CARTAO_CREDITO', 'CARTAO_DEBITO', 'DINHEIRO', 'FIADO') NOT NULL,
+    status_pedido ENUM('AGUARDANDO_RETIRADA', 'CONCLUIDA', 'CANCELADA') NOT NULL DEFAULT 'CONCLUIDA',
+    valor_total DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+    data_venda DATETIME DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_venda_cliente FOREIGN KEY (id_cliente) REFERENCES CLIENTES(id_cliente) ON DELETE SET NULL,
+    CONSTRAINT fk_venda_usuario FOREIGN KEY (id_usuario) REFERENCES USUARIOS(id_usuario) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS ITENS_VENDA (
+    id_item INT AUTO_INCREMENT PRIMARY KEY,
+    id_venda INT NOT NULL,
+    id_produto INT NOT NULL,
+    quantidade INT NOT NULL DEFAULT 1,
+    preco_unitario DECIMAL(10, 2) NOT NULL,
+    subtotal DECIMAL(10, 2) NOT NULL,
+    CONSTRAINT fk_item_venda FOREIGN KEY (id_venda) REFERENCES VENDAS(id_venda) ON DELETE CASCADE,
+    CONSTRAINT fk_item_produto FOREIGN KEY (id_produto) REFERENCES PRODUTOS(id_produto) ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS MOVIMENTACOES_FIADO (
+    id_movimentacao INT AUTO_INCREMENT PRIMARY KEY,
+    id_cliente INT NOT NULL,
+    id_venda INT NULL,
+    tipo ENUM('COMPRA_FIADO', 'PAGAMENTO_PARCIAL', 'QUITACAO') NOT NULL,
+    valor DECIMAL(10, 2) NOT NULL,
+    observacao VARCHAR(255),
+    data_movimentacao DATETIME DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_fiado_cliente FOREIGN KEY (id_cliente) REFERENCES CLIENTES(id_cliente) ON DELETE CASCADE,
+    CONSTRAINT fk_fiado_venda FOREIGN KEY (id_venda) REFERENCES VENDAS(id_venda) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+INSERT IGNORE INTO USUARIOS (nome, email, senha_hash, perfil) 
+VALUES ('Elton Administrador', 'admin@shoeselton.com.br', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ADMIN');
